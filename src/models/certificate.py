@@ -6,7 +6,7 @@ import os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(__file__))))
 
 # Import db from database module
-from database import db
+from src.database import db
 
 class Certificate(db.Model):
     __tablename__ = 'certificates'

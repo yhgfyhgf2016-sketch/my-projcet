@@ -8,7 +8,7 @@ from datetime import datetime
 sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(__file__))))
 
 # Import db from database module
-from database import db
+from src.database import db
 from src.models.certificate import Certificate
 
 certificate_bp = Blueprint('certificate', __name__)
