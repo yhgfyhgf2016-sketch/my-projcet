@@ -1,252 +1,215 @@
-// API Base URL
-const API_BASE = '/api';
+// تحديث JavaScript للتعامل مع 18 حقلاً
+document.addEventListener('DOMContentLoaded', function() {
+    loadCertificates();
+    
+    // إعداد التاريخ الافتراضي
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('issue_date_gregorian').value = today;
+    
+    // إعداد تاريخ الانتهاء (سنة واحدة من اليوم)
+    const nextYear = new Date();
+    nextYear.setFullYear(nextYear.getFullYear() + 1);
+    document.getElementById('expiry_date_gregorian').value = nextYear.toISOString().split('T')[0];
+});
 
-// DOM Elements
-const issueForm = document.getElementById('issueForm');
-const verifyIdForm = document.getElementById('verifyIdForm');
-const verifyQrForm = document.getElementById('verifyQrForm');
-const certificatesTableBody = document.getElementById('certificatesTableBody');
-const resultModal = new bootstrap.Modal(document.getElementById('resultModal'));
-const resultModalTitle = document.getElementById('resultModalTitle');
-const resultModalBody = document.getElementById('resultModalBody');
-
-// Set today's date as default for issue date
-document.getElementById('issue_date').value = new Date().toISOString().split('T')[0];
-
-// Set expiry date to one year from today
-const expiryDate = new Date();
-expiryDate.setFullYear(expiryDate.getFullYear() + 1);
-document.getElementById('expiry_date').value = expiryDate.toISOString().split('T')[0];
-
-// Issue Certificate Form Handler
-issueForm.addEventListener('submit', async (e) => {
+// إصدار شهادة جديدة
+document.getElementById('certificateForm').addEventListener('submit', async function(e) {
     e.preventDefault();
     
     const formData = {
-        name: document.getElementById('name').value,
-        id_number: document.getElementById('id_number').value,
+        personal_image_path: document.getElementById('personal_image').files[0] ? 'uploaded_image.jpg' : null,
+        amanah_name: document.getElementById('amanah_name').value,
+        municipality_name: document.getElementById('municipality_name').value,
+        full_name: document.getElementById('full_name').value,
+        identity_number: document.getElementById('identity_number').value,
+        gender: document.getElementById('gender').value,
         nationality: document.getElementById('nationality').value,
+        certificate_number: document.getElementById('certificate_number').value,
         profession: document.getElementById('profession').value,
-        issue_date: document.getElementById('issue_date').value,
-        expiry_date: document.getElementById('expiry_date').value
+        issue_date_gregorian: document.getElementById('issue_date_gregorian').value,
+        issue_date_hijri: document.getElementById('issue_date_hijri').value,
+        expiry_date_gregorian: document.getElementById('expiry_date_gregorian').value,
+        expiry_date_hijri: document.getElementById('expiry_date_hijri').value,
+        training_program_type: document.getElementById('training_program_type').value,
+        training_expiry_date_hijri: document.getElementById('training_expiry_date_hijri').value,
+        facility_name: document.getElementById('facility_name').value,
+        license_number: document.getElementById('license_number').value,
+        facility_number: document.getElementById('facility_number').value
     };
-
+    
     try {
-        const response = await fetch(`${API_BASE}/certificates`, {
+        const response = await fetch('/api/certificates', {
             method: 'POST',
             headers: {
-                'Content-Type': 'application/json'
+                'Content-Type': 'application/json',
             },
             body: JSON.stringify(formData)
         });
-
-        const data = await response.json();
-
+        
+        const result = await response.json();
+        
         if (response.ok) {
-            showModal('تم إصدار الشهادة بنجاح', `
+            showModal('تم إصدار الشهادة بنجاح!', `
                 <div class="alert alert-success">
                     <h6>تم إنشاء الشهادة بنجاح!</h6>
-                    <p><strong>رقم الشهادة:</strong> ${data.certificate.certificate_number}</p>
-                    <p><strong>الاسم:</strong> ${data.certificate.name}</p>
-                    <p><strong>رقم الهوية:</strong> ${data.certificate.id_number}</p>
-                    <a href="${API_BASE}/certificates/${data.certificate.id_number}/pdf" 
-                       class="btn btn-primary mt-2" target="_blank">
-                        <i class="fas fa-download me-2"></i>تحميل الشهادة PDF
-                    </a>
+                    <p><strong>رقم الشهادة:</strong> ${result.certificate_number}</p>
+                    <p><strong>الاسم:</strong> ${result.full_name}</p>
+                    <p><strong>رقم الهوية:</strong> ${result.identity_number}</p>
+                    <div class="mt-3">
+                        <a href="/api/certificates/${result.identity_number}/pdf" class="btn btn-success" target="_blank">
+                            <i class="fas fa-download"></i> تحميل الشهادة PDF
+                        </a>
+                    </div>
                 </div>
             `);
-            issueForm.reset();
-            // Reset default dates
-            document.getElementById('issue_date').value = new Date().toISOString().split('T')[0];
-            document.getElementById('expiry_date').value = expiryDate.toISOString().split('T')[0];
-            document.getElementById('nationality').value = 'سعودي';
-            document.getElementById('profession').value = 'عامل';
+            
+            // إعادة تعيين النموذج
+            document.getElementById('certificateForm').reset();
+            loadCertificates();
         } else {
             showModal('خطأ في إصدار الشهادة', `
                 <div class="alert alert-danger">
-                    <p>${data.error}</p>
+                    ${result.error || 'حدث خطأ غير متوقع'}
                 </div>
             `);
         }
     } catch (error) {
         showModal('خطأ في الاتصال', `
             <div class="alert alert-danger">
-                <p>حدث خطأ في الاتصال بالخادم. يرجى المحاولة مرة أخرى.</p>
+                فشل في الاتصال بالخادم. يرجى المحاولة مرة أخرى.
             </div>
         `);
     }
 });
 
-// Verify by ID Form Handler
-verifyIdForm.addEventListener('submit', async (e) => {
-    e.preventDefault();
+// التحقق برقم الهوية
+async function verifyById() {
+    const idNumber = document.getElementById('verify_id').value;
     
-    const idNumber = document.getElementById('verify_id_number').value;
-
+    if (!idNumber) {
+        alert('يرجى إدخال رقم الهوية');
+        return;
+    }
+    
     try {
-        const response = await fetch(`${API_BASE}/certificates/${idNumber}/verify`);
-        const data = await response.json();
-
-        if (response.ok && data.valid) {
-            const cert = data.certificate;
-            showModal('الشهادة صحيحة', `
+        const response = await fetch(`/api/certificates/verify/${idNumber}`);
+        const result = await response.json();
+        
+        if (response.ok) {
+            showModal('نتيجة التحقق', `
                 <div class="alert alert-success">
-                    <h6><i class="fas fa-check-circle me-2"></i>الشهادة صحيحة وسارية المفعول</h6>
-                    <hr>
-                    <p><strong>الاسم:</strong> ${cert.name}</p>
-                    <p><strong>رقم الهوية:</strong> ${cert.id_number}</p>
-                    <p><strong>رقم الشهادة:</strong> ${cert.certificate_number}</p>
-                    <p><strong>الجنسية:</strong> ${cert.nationality}</p>
-                    <p><strong>المهنة:</strong> ${cert.profession}</p>
-                    <p><strong>تاريخ الإصدار:</strong> ${cert.issue_date}</p>
-                    <p><strong>تاريخ الانتهاء:</strong> ${cert.expiry_date}</p>
-                    <a href="${API_BASE}/certificates/${cert.id_number}/pdf" 
-                       class="btn btn-primary mt-2" target="_blank">
-                        <i class="fas fa-download me-2"></i>تحميل الشهادة PDF
-                    </a>
+                    <h6>الشهادة صحيحة ✓</h6>
+                    <p><strong>الاسم:</strong> ${result.full_name}</p>
+                    <p><strong>رقم الهوية:</strong> ${result.identity_number}</p>
+                    <p><strong>رقم الشهادة:</strong> ${result.certificate_number}</p>
+                    <p><strong>تاريخ الإصدار:</strong> ${result.issue_date_gregorian}</p>
+                    <p><strong>تاريخ الانتهاء:</strong> ${result.expiry_date_gregorian}</p>
+                    <p><strong>المهنة:</strong> ${result.profession}</p>
+                    <p><strong>الجنسية:</strong> ${result.nationality}</p>
                 </div>
             `);
         } else {
-            showModal('الشهادة غير صحيحة', `
+            showModal('نتيجة التحقق', `
                 <div class="alert alert-danger">
-                    <h6><i class="fas fa-times-circle me-2"></i>الشهادة غير موجودة أو غير صحيحة</h6>
-                    <p>لم يتم العثور على شهادة بهذا الرقم في قاعدة البيانات.</p>
+                    <h6>الشهادة غير موجودة ✗</h6>
+                    <p>لم يتم العثور على شهادة بهذا الرقم</p>
                 </div>
             `);
         }
     } catch (error) {
         showModal('خطأ في التحقق', `
             <div class="alert alert-danger">
-                <p>حدث خطأ في الاتصال بالخادم. يرجى المحاولة مرة أخرى.</p>
+                فشل في التحقق من الشهادة. يرجى المحاولة مرة أخرى.
             </div>
         `);
     }
-});
+}
 
-// Verify QR Form Handler
-verifyQrForm.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    
+// التحقق بواسطة رمز QR
+async function verifyByQR() {
     const fileInput = document.getElementById('pdf_file');
     const file = fileInput.files[0];
-
+    
     if (!file) {
-        showModal('خطأ', `
-            <div class="alert alert-warning">
-                <p>يرجى اختيار ملف PDF للفحص.</p>
-            </div>
-        `);
+        alert('يرجى اختيار ملف PDF');
         return;
     }
-
+    
     const formData = new FormData();
     formData.append('pdf_file', file);
-
+    
     try {
-        const response = await fetch(`${API_BASE}/verify-qr`, {
+        const response = await fetch('/api/certificates/verify-qr', {
             method: 'POST',
             body: formData
         });
-
-        const data = await response.json();
-
-        if (response.ok && data.valid) {
-            const cert = data.certificate;
-            showModal('رمز QR صحيح', `
+        
+        const result = await response.json();
+        
+        if (response.ok) {
+            showModal('نتيجة التحقق', `
                 <div class="alert alert-success">
-                    <h6><i class="fas fa-qrcode me-2"></i>رمز QR صحيح والشهادة سارية المفعول</h6>
-                    <hr>
-                    <p><strong>الاسم:</strong> ${cert.name}</p>
-                    <p><strong>رقم الهوية:</strong> ${cert.id_number}</p>
-                    <p><strong>رقم الشهادة:</strong> ${cert.certificate_number}</p>
-                    <p><strong>الجنسية:</strong> ${cert.nationality}</p>
-                    <p><strong>المهنة:</strong> ${cert.profession}</p>
-                    <p><strong>تاريخ الإصدار:</strong> ${cert.issue_date}</p>
-                    <p><strong>تاريخ الانتهاء:</strong> ${cert.expiry_date}</p>
+                    <h6>الشهادة صحيحة ✓</h6>
+                    <p><strong>الاسم:</strong> ${result.full_name}</p>
+                    <p><strong>رقم الهوية:</strong> ${result.identity_number}</p>
+                    <p><strong>رقم الشهادة:</strong> ${result.certificate_number}</p>
+                    <p><strong>تاريخ الإصدار:</strong> ${result.issue_date_gregorian}</p>
+                    <p><strong>تاريخ الانتهاء:</strong> ${result.expiry_date_gregorian}</p>
                 </div>
             `);
         } else {
-            showModal('رمز QR غير صحيح', `
+            showModal('نتيجة التحقق', `
                 <div class="alert alert-danger">
-                    <h6><i class="fas fa-times-circle me-2"></i>رمز QR غير صحيح أو الشهادة غير موجودة</h6>
-                    <p>${data.message || 'لم يتم العثور على رمز QR صحيح في الملف.'}</p>
+                    <h6>فشل في التحقق ✗</h6>
+                    <p>${result.error || 'لم يتم العثور على رمز QR صحيح في الملف'}</p>
                 </div>
             `);
         }
     } catch (error) {
-        showModal('خطأ في فحص رمز QR', `
+        showModal('خطأ في التحقق', `
             <div class="alert alert-danger">
-                <p>حدث خطأ في فحص رمز QR. يرجى التأكد من أن الملف صحيح والمحاولة مرة أخرى.</p>
+                فشل في فحص ملف PDF. يرجى المحاولة مرة أخرى.
             </div>
         `);
     }
-});
+}
 
-// Load certificates when list tab is clicked
-document.getElementById('list-tab').addEventListener('click', loadCertificates);
-
-// Load certificates function
+// تحميل قائمة الشهادات
 async function loadCertificates() {
     try {
-        const response = await fetch(`${API_BASE}/certificates`);
-        const data = await response.json();
-
-        if (response.ok) {
-            displayCertificates(data.certificates);
-        } else {
-            certificatesTableBody.innerHTML = `
-                <tr>
-                    <td colspan="6" class="text-center text-danger">
-                        خطأ في تحميل البيانات: ${data.error}
-                    </td>
-                </tr>
+        const response = await fetch('/api/certificates');
+        const certificates = await response.json();
+        
+        const tbody = document.querySelector('#certificatesTable tbody');
+        tbody.innerHTML = '';
+        
+        certificates.forEach(cert => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${cert.full_name}</td>
+                <td>${cert.identity_number}</td>
+                <td>${cert.certificate_number}</td>
+                <td>${cert.issue_date_gregorian}</td>
+                <td>${cert.expiry_date_gregorian}</td>
+                <td>
+                    <a href="/api/certificates/${cert.identity_number}/pdf" class="btn btn-sm btn-primary" target="_blank">
+                        <i class="fas fa-download"></i> تحميل PDF
+                    </a>
+                </td>
             `;
-        }
+            tbody.appendChild(row);
+        });
     } catch (error) {
-        certificatesTableBody.innerHTML = `
-            <tr>
-                <td colspan="6" class="text-center text-danger">
-                    خطأ في الاتصال بالخادم
-                </td>
-            </tr>
-        `;
+        console.error('خطأ في تحميل الشهادات:', error);
     }
 }
 
-// Display certificates in table
-function displayCertificates(certificates) {
-    if (certificates.length === 0) {
-        certificatesTableBody.innerHTML = `
-            <tr>
-                <td colspan="6" class="text-center text-muted">
-                    لا توجد شهادات مسجلة
-                </td>
-            </tr>
-        `;
-        return;
-    }
-
-    certificatesTableBody.innerHTML = certificates.map(cert => `
-        <tr>
-            <td>${cert.name}</td>
-            <td>${cert.id_number}</td>
-            <td>${cert.certificate_number}</td>
-            <td>${cert.issue_date}</td>
-            <td>${cert.expiry_date}</td>
-            <td>
-                <a href="${API_BASE}/certificates/${cert.id_number}/pdf" 
-                   class="btn btn-sm btn-primary" target="_blank">
-                    <i class="fas fa-download"></i> PDF
-                </a>
-            </td>
-        </tr>
-    `).join('');
-}
-
-// Show modal function
-function showModal(title, body) {
-    resultModalTitle.textContent = title;
-    resultModalBody.innerHTML = body;
-    resultModal.show();
+// عرض النافذة المنبثقة
+function showModal(title, content) {
+    document.getElementById('modalTitle').textContent = title;
+    document.getElementById('modalBody').innerHTML = content;
+    
+    const modal = new bootstrap.Modal(document.getElementById('resultModal'));
+    modal.show();
 }
 

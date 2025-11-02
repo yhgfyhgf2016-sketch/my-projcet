@@ -11,188 +11,322 @@
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             min-height: 100vh;
+            padding: 20px 0;
         }
         .main-container {
+            max-width: 1200px;
+            margin: 0 auto;
             background: white;
-            border-radius: 15px;
-            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
-            margin: 2rem 0;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
         }
         .header {
-            background: linear-gradient(135deg, #4CAF50, #45a049);
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
             color: white;
-            padding: 2rem;
-            border-radius: 15px 15px 0 0;
+            padding: 30px;
             text-align: center;
         }
+        .header h1 {
+            margin: 0;
+            font-size: 2.5rem;
+            font-weight: bold;
+        }
+        .header p {
+            margin: 10px 0 0 0;
+            opacity: 0.9;
+        }
+        .nav-tabs {
+            border-bottom: none;
+            background: #f8f9fa;
+            padding: 0 30px;
+        }
         .nav-tabs .nav-link {
-            color: #666;
             border: none;
-            padding: 1rem 2rem;
-            margin: 0 0.5rem;
-            border-radius: 10px 10px 0 0;
+            border-radius: 0;
+            color: #666;
+            font-weight: 600;
+            padding: 20px 30px;
+            margin: 0 5px;
+            transition: all 0.3s ease;
         }
         .nav-tabs .nav-link.active {
-            background-color: #4CAF50;
-            color: white;
+            background: white;
+            color: #4CAF50;
+            border-bottom: 3px solid #4CAF50;
         }
-        .form-control, .btn {
+        .tab-content {
+            padding: 40px;
+        }
+        .form-section {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+        }
+        .form-section h4 {
+            color: #4CAF50;
+            margin-bottom: 20px;
+            font-weight: bold;
+            border-bottom: 2px solid #4CAF50;
+            padding-bottom: 10px;
+        }
+        .form-control, .form-select {
             border-radius: 10px;
-            padding: 0.75rem 1rem;
+            border: 2px solid #e0e0e0;
+            padding: 12px 15px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+        .form-control:focus, .form-select:focus {
+            border-color: #4CAF50;
+            box-shadow: 0 0 0 0.2rem rgba(76, 175, 80, 0.25);
         }
         .btn-primary {
-            background: linear-gradient(135deg, #4CAF50, #45a049);
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
             border: none;
+            border-radius: 10px;
+            padding: 15px 30px;
+            font-size: 18px;
+            font-weight: bold;
+            transition: all 0.3s ease;
         }
         .btn-primary:hover {
-            background: linear-gradient(135deg, #45a049, #4CAF50);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(76, 175, 80, 0.3);
+        }
+        .table {
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        .table thead {
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+            color: white;
+        }
+        .modal-content {
+            border-radius: 20px;
+            border: none;
+        }
+        .modal-header {
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+            color: white;
+            border-radius: 20px 20px 0 0;
         }
         .alert {
-            border-radius: 10px;
-        }
-        .card {
+            border-radius: 15px;
             border: none;
-            border-radius: 10px;
-            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        .row {
+            margin-bottom: 20px;
         }
     </style>
 </head>
 <body>
-    <div class="container">
-        <div class="main-container">
-            <div class="header">
-                <h1><i class="fas fa-certificate me-3"></i>نظام الشهادات الصحية الموحدة</h1>
-                <p class="mb-0">إصدار والتحقق من الشهادات الصحية</p>
+    <div class="main-container">
+        <div class="header">
+            <h1><i class="fas fa-certificate"></i> نظام الشهادات الصحية الموحدة</h1>
+            <p>إصدار والتحقق من الشهادات الصحية</p>
+        </div>
+
+        <ul class="nav nav-tabs" id="mainTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="issue-tab" data-bs-toggle="tab" data-bs-target="#issue" type="button" role="tab">
+                    <i class="fas fa-plus-circle"></i> إصدار شهادة
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="verify-tab" data-bs-toggle="tab" data-bs-target="#verify" type="button" role="tab">
+                    <i class="fas fa-search"></i> التحقق من شهادة
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="list-tab" data-bs-toggle="tab" data-bs-target="#list" type="button" role="tab">
+                    <i class="fas fa-list"></i> قائمة الشهادات
+                </button>
+            </li>
+        </ul>
+
+        <div class="tab-content" id="mainTabsContent">
+            <!-- إصدار شهادة صحية جديدة -->
+            <div class="tab-pane fade show active" id="issue" role="tabpanel">
+                <h3 class="mb-4"><i class="fas fa-plus-circle text-success"></i> إصدار شهادة صحية جديدة</h3>
+                
+                <form id="certificateForm">
+                    <!-- القسم الأول: البيانات الشخصية -->
+                    <div class="form-section">
+                        <h4><i class="fas fa-user"></i> البيانات الشخصية</h4>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <label for="personal_image" class="form-label">الصورة الشخصية</label>
+                                <input type="file" class="form-control" id="personal_image" accept="image/*">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="full_name" class="form-label">الاسم الكامل *</label>
+                                <input type="text" class="form-control" id="full_name" required>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <label for="identity_number" class="form-label">رقم الهوية *</label>
+                                <input type="text" class="form-control" id="identity_number" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="gender" class="form-label">الجنس *</label>
+                                <select class="form-select" id="gender" required>
+                                    <option value="">اختر الجنس</option>
+                                    <option value="ذكر">ذكر</option>
+                                    <option value="أنثى">أنثى</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <label for="nationality" class="form-label">الجنسية *</label>
+                                <input type="text" class="form-control" id="nationality" value="سعودي" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="profession" class="form-label">المهنة *</label>
+                                <input type="text" class="form-control" id="profession" required>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- القسم الثاني: بيانات الجهة -->
+                    <div class="form-section">
+                        <h4><i class="fas fa-building"></i> بيانات الجهة</h4>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <label for="amanah_name" class="form-label">الأمانة *</label>
+                                <input type="text" class="form-control" id="amanah_name" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="municipality_name" class="form-label">البلدية *</label>
+                                <input type="text" class="form-control" id="municipality_name" required>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-4">
+                                <label for="facility_name" class="form-label">اسم المنشأة *</label>
+                                <input type="text" class="form-control" id="facility_name" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="license_number" class="form-label">رقم الرخصة *</label>
+                                <input type="text" class="form-control" id="license_number" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="facility_number" class="form-label">رقم المنشأة *</label>
+                                <input type="text" class="form-control" id="facility_number" required>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- القسم الثالث: بيانات الشهادة -->
+                    <div class="form-section">
+                        <h4><i class="fas fa-certificate"></i> بيانات الشهادة</h4>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <label for="certificate_number" class="form-label">رقم الشهادة الصحية *</label>
+                                <input type="text" class="form-control" id="certificate_number" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="training_program_type" class="form-label">نوع البرنامج التثقيفي *</label>
+                                <input type="text" class="form-control" id="training_program_type" value="برنامج تثقيفي صحي" required>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- القسم الرابع: التواريخ -->
+                    <div class="form-section">
+                        <h4><i class="fas fa-calendar"></i> التواريخ</h4>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <label for="issue_date_gregorian" class="form-label">تاريخ إصدار الشهادة (ميلادي) *</label>
+                                <input type="date" class="form-control" id="issue_date_gregorian" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="issue_date_hijri" class="form-label">تاريخ إصدار الشهادة (هجري) *</label>
+                                <input type="text" class="form-control" id="issue_date_hijri" placeholder="YYYY/MM/DD" required>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <label for="expiry_date_gregorian" class="form-label">تاريخ انتهاء الشهادة (ميلادي) *</label>
+                                <input type="date" class="form-control" id="expiry_date_gregorian" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="expiry_date_hijri" class="form-label">تاريخ انتهاء الشهادة (هجري) *</label>
+                                <input type="text" class="form-control" id="expiry_date_hijri" placeholder="YYYY/MM/DD" required>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <label for="training_expiry_date_hijri" class="form-label">تاريخ انتهاء البرنامج التثقيفي (هجري) *</label>
+                                <input type="text" class="form-control" id="training_expiry_date_hijri" placeholder="YYYY/MM/DD" required>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="text-center">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="fas fa-certificate"></i> إصدار الشهادة
+                        </button>
+                    </div>
+                </form>
             </div>
 
-            <ul class="nav nav-tabs" id="mainTabs" role="tablist">
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link active" id="issue-tab" data-bs-toggle="tab" data-bs-target="#issue" type="button" role="tab">
-                        <i class="fas fa-plus-circle me-2"></i>إصدار شهادة
-                    </button>
-                </li>
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="verify-tab" data-bs-toggle="tab" data-bs-target="#verify" type="button" role="tab">
-                        <i class="fas fa-search me-2"></i>التحقق من شهادة
-                    </button>
-                </li>
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="list-tab" data-bs-toggle="tab" data-bs-target="#list" type="button" role="tab">
-                        <i class="fas fa-list me-2"></i>قائمة الشهادات
-                    </button>
-                </li>
-            </ul>
-
-            <div class="tab-content p-4" id="mainTabsContent">
-                <!-- إصدار شهادة -->
-                <div class="tab-pane fade show active" id="issue" role="tabpanel">
-                    <div class="card">
-                        <div class="card-header bg-success text-white">
-                            <h5 class="mb-0"><i class="fas fa-user-plus me-2"></i>إصدار شهادة صحية جديدة</h5>
+            <!-- التحقق من صحة الشهادة -->
+            <div class="tab-pane fade" id="verify" role="tabpanel">
+                <h3 class="mb-4"><i class="fas fa-search text-info"></i> التحقق من صحة الشهادة</h3>
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-section">
+                            <h4><i class="fas fa-id-card"></i> التحقق برقم الهوية</h4>
+                            <div class="mb-3">
+                                <label for="verify_id" class="form-label">رقم الهوية</label>
+                                <input type="text" class="form-control" id="verify_id">
+                            </div>
+                            <button type="button" class="btn btn-info" onclick="verifyById()">
+                                <i class="fas fa-search"></i> التحقق
+                            </button>
                         </div>
-                        <div class="card-body">
-                            <form id="issueForm">
-                                <div class="row">
-                                    <div class="col-md-6 mb-3">
-                                        <label for="name" class="form-label">الاسم الكامل</label>
-                                        <input type="text" class="form-control" id="name" required>
-                                    </div>
-                                    <div class="col-md-6 mb-3">
-                                        <label for="id_number" class="form-label">رقم الهوية</label>
-                                        <input type="text" class="form-control" id="id_number" required>
-                                    </div>
-                                </div>
-                                <div class="row">
-                                    <div class="col-md-6 mb-3">
-                                        <label for="nationality" class="form-label">الجنسية</label>
-                                        <input type="text" class="form-control" id="nationality" value="سعودي">
-                                    </div>
-                                    <div class="col-md-6 mb-3">
-                                        <label for="profession" class="form-label">المهنة</label>
-                                        <input type="text" class="form-control" id="profession" value="عامل">
-                                    </div>
-                                </div>
-                                <div class="row">
-                                    <div class="col-md-6 mb-3">
-                                        <label for="issue_date" class="form-label">تاريخ الإصدار</label>
-                                        <input type="date" class="form-control" id="issue_date" required>
-                                    </div>
-                                    <div class="col-md-6 mb-3">
-                                        <label for="expiry_date" class="form-label">تاريخ الانتهاء</label>
-                                        <input type="date" class="form-control" id="expiry_date" required>
-                                    </div>
-                                </div>
-                                <button type="submit" class="btn btn-primary btn-lg w-100">
-                                    <i class="fas fa-certificate me-2"></i>إصدار الشهادة
-                                </button>
-                            </form>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <div class="form-section">
+                            <h4><i class="fas fa-qrcode"></i> التحقق بواسطة رمز QR</h4>
+                            <div class="mb-3">
+                                <label for="pdf_file" class="form-label">رفع ملف PDF</label>
+                                <input type="file" class="form-control" id="pdf_file" accept=".pdf">
+                            </div>
+                            <button type="button" class="btn btn-warning" onclick="verifyByQR()">
+                                <i class="fas fa-qrcode"></i> فحص رمز QR
+                            </button>
                         </div>
                     </div>
                 </div>
+            </div>
 
-                <!-- التحقق من شهادة -->
-                <div class="tab-pane fade" id="verify" role="tabpanel">
-                    <div class="card">
-                        <div class="card-header bg-info text-white">
-                            <h5 class="mb-0"><i class="fas fa-shield-alt me-2"></i>التحقق من صحة الشهادة</h5>
-                        </div>
-                        <div class="card-body">
-                            <div class="row">
-                                <div class="col-md-6">
-                                    <h6>التحقق برقم الهوية</h6>
-                                    <form id="verifyIdForm">
-                                        <div class="mb-3">
-                                            <label for="verify_id_number" class="form-label">رقم الهوية</label>
-                                            <input type="text" class="form-control" id="verify_id_number" required>
-                                        </div>
-                                        <button type="submit" class="btn btn-info w-100">
-                                            <i class="fas fa-search me-2"></i>التحقق
-                                        </button>
-                                    </form>
-                                </div>
-                                <div class="col-md-6">
-                                    <h6>التحقق بواسطة رمز QR</h6>
-                                    <form id="verifyQrForm">
-                                        <div class="mb-3">
-                                            <label for="pdf_file" class="form-label">رفع ملف PDF</label>
-                                            <input type="file" class="form-control" id="pdf_file" accept=".pdf" required>
-                                        </div>
-                                        <button type="submit" class="btn btn-info w-100">
-                                            <i class="fas fa-qrcode me-2"></i>فحص رمز QR
-                                        </button>
-                                    </form>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- قائمة الشهادات -->
-                <div class="tab-pane fade" id="list" role="tabpanel">
-                    <div class="card">
-                        <div class="card-header bg-warning text-dark">
-                            <h5 class="mb-0"><i class="fas fa-table me-2"></i>قائمة جميع الشهادات</h5>
-                        </div>
-                        <div class="card-body">
-                            <div class="table-responsive">
-                                <table class="table table-striped" id="certificatesTable">
-                                    <thead>
-                                        <tr>
-                                            <th>الاسم</th>
-                                            <th>رقم الهوية</th>
-                                            <th>رقم الشهادة</th>
-                                            <th>تاريخ الإصدار</th>
-                                            <th>تاريخ الانتهاء</th>
-                                            <th>الإجراءات</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="certificatesTableBody">
-                                        <!-- سيتم ملء البيانات بواسطة JavaScript -->
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
+            <!-- قائمة جميع الشهادات -->
+            <div class="tab-pane fade" id="list" role="tabpanel">
+                <h3 class="mb-4"><i class="fas fa-list text-warning"></i> قائمة جميع الشهادات</h3>
+                
+                <div class="table-responsive">
+                    <table class="table table-striped" id="certificatesTable">
+                        <thead>
+                            <tr>
+                                <th>الاسم</th>
+                                <th>رقم الهوية</th>
+                                <th>رقم الشهادة</th>
+                                <th>تاريخ الإصدار</th>
+                                <th>تاريخ الانتهاء</th>
+                                <th>الإجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        </tbody>
+                    </table>
                 </div>
             </div>
         </div>
@@ -203,11 +337,10 @@
         <div class="modal-dialog modal-lg">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="resultModalTitle">النتيجة</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <h5 class="modal-title" id="modalTitle">نتيجة العملية</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
-                <div class="modal-body" id="resultModalBody">
-                    <!-- سيتم ملء المحتوى بواسطة JavaScript -->
+                <div class="modal-body" id="modalBody">
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إغلاق</button>
@@ -220,3 +353,4 @@
     <script src="script.js"></script>
 </body>
 </html>
+

@@ -1,8 +1,9 @@
 from flask import Blueprint, request, jsonify, send_file
+from datetime import datetime
+import uuid
 import os
 import sys
 import tempfile
-from datetime import datetime
 
 # Add the parent directory to the path to import generate_pdf and verify_qr
 sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(__file__))))
@@ -18,166 +19,144 @@ def create_certificate():
     try:
         data = request.get_json()
         
-        # Validate required fields
-        required_fields = ['name', 'id_number', 'issue_date', 'expiry_date']
+        # التحقق من الحقول المطلوبة
+        required_fields = [
+            'full_name', 'identity_number', 'gender', 'nationality', 
+            'certificate_number', 'profession', 'issue_date_gregorian', 
+            'issue_date_hijri', 'expiry_date_gregorian', 'expiry_date_hijri',
+            'training_program_type', 'training_expiry_date_hijri',
+            'facility_name', 'license_number', 'facility_number',
+            'amanah_name', 'municipality_name'
+        ]
+        
         for field in required_fields:
             if field not in data or not data[field]:
                 return jsonify({'error': f'Missing required field: {field}'}), 400
         
-        # Check if certificate with this ID already exists
-        existing_cert = Certificate.query.filter_by(id_number=data['id_number']).first()
+        # التحقق من وجود رقم الهوية مسبقاً
+        existing_cert = Certificate.query.filter_by(identity_number=data['identity_number']).first()
         if existing_cert:
-            return jsonify({'error': 'Certificate with this ID number already exists'}), 400
+            return jsonify({'error': 'يوجد شهادة مسجلة بهذا الرقم مسبقاً'}), 400
         
-        # Generate certificate number
-        cert_count = Certificate.query.count()
-        certificate_number = f"HC{cert_count + 1:06d}"
+        # التحقق من وجود رقم الشهادة مسبقاً
+        existing_cert_num = Certificate.query.filter_by(certificate_number=data['certificate_number']).first()
+        if existing_cert_num:
+            return jsonify({'error': 'يوجد شهادة بهذا الرقم مسبقاً'}), 400
         
-        # Create QR code data
-        qr_data = f"Name: {data['name']}\nID: {data['id_number']}\nCertificate: {certificate_number}\nIssue Date: {data['issue_date']}\nExpiry Date: {data['expiry_date']}"
+        # إنشاء بيانات رمز QR
+        qr_data = f"ID:{data['identity_number']},CERT:{data['certificate_number']},NAME:{data['full_name']}"
         
-        # Create new certificate
+        # إنشاء شهادة جديدة
         certificate = Certificate(
-            name=data['name'],
-            id_number=data['id_number'],
-            nationality=data.get('nationality', 'سعودي'),
-            profession=data.get('profession', 'عامل'),
-            issue_date=data['issue_date'],
-            expiry_date=data['expiry_date'],
-            certificate_number=certificate_number,
-            program_type=data.get('program_type', 'برنامج تثقيفي صحي'),
-            program_expiry=data.get('program_expiry', data['expiry_date']),
+            personal_image_path=data.get('personal_image_path'),
+            amanah_name=data['amanah_name'],
+            municipality_name=data['municipality_name'],
+            full_name=data['full_name'],
+            identity_number=data['identity_number'],
+            gender=data['gender'],
+            nationality=data['nationality'],
+            certificate_number=data['certificate_number'],
+            profession=data['profession'],
+            issue_date_gregorian=data['issue_date_gregorian'],
+            issue_date_hijri=data['issue_date_hijri'],
+            expiry_date_gregorian=data['expiry_date_gregorian'],
+            expiry_date_hijri=data['expiry_date_hijri'],
+            training_program_type=data['training_program_type'],
+            training_expiry_date_hijri=data['training_expiry_date_hijri'],
+            facility_name=data['facility_name'],
+            license_number=data['license_number'],
+            facility_number=data['facility_number'],
             qr_code_data=qr_data
         )
         
         db.session.add(certificate)
         db.session.commit()
         
-        return jsonify({
-            'message': 'Certificate created successfully',
-            'certificate': certificate.to_dict()
-        }), 201
+        return jsonify(certificate.to_dict()), 201
         
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': str(e)}), 500
+
+@certificate_bp.route('/certificates', methods=['GET'])
+def get_certificates():
+    try:
+        certificates = Certificate.query.all()
+        return jsonify([cert.to_dict() for cert in certificates])
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
-@certificate_bp.route('/certificates/<id_number>/verify', methods=['GET'])
-def verify_certificate(id_number):
+@certificate_bp.route('/certificates/verify/<identity_number>', methods=['GET'])
+def verify_certificate(identity_number):
     try:
-        certificate = Certificate.query.filter_by(id_number=id_number).first()
-        if not certificate:
-            return jsonify({'error': 'Certificate not found', 'valid': False}), 404
-        
-        return jsonify({
-            'valid': True,
-            'certificate': certificate.to_dict()
-        }), 200
-        
+        certificate = Certificate.query.filter_by(identity_number=identity_number).first()
+        if certificate:
+            return jsonify(certificate.to_dict())
+        else:
+            return jsonify({'error': 'Certificate not found'}), 404
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
-@certificate_bp.route('/certificates/<id_number>/pdf', methods=['GET'])
-def generate_certificate_pdf(id_number):
+@certificate_bp.route('/certificates/<identity_number>/pdf', methods=['GET'])
+def generate_certificate_pdf(identity_number):
     try:
-        certificate = Certificate.query.filter_by(id_number=id_number).first()
+        certificate = Certificate.query.filter_by(identity_number=identity_number).first()
         if not certificate:
             return jsonify({'error': 'Certificate not found'}), 404
         
-        # Import the generate_pdf function
+        # استيراد دالة إنشاء PDF
         from generate_pdf import create_certificate_pdf
         
-        certificate_data = {
-            'name': certificate.name,
-            'id_number': certificate.id_number,
-            'nationality': certificate.nationality,
-            'profession': certificate.profession,
-            'issue_date': certificate.issue_date,
-            'expiry_date': certificate.expiry_date,
-            'certificate_number': certificate.certificate_number,
-            'program_type': certificate.program_type,
-            'program_expiry': certificate.program_expiry
-        }
+        # إنشاء ملف PDF
+        pdf_path = create_certificate_pdf(certificate.to_dict())
         
-        # Create temporary file
-        with tempfile.NamedTemporaryFile(delete=False, suffix='.pdf') as tmp_file:
-            pdf_path = tmp_file.name
-        
-        create_certificate_pdf(pdf_path, certificate_data)
-        
-        return send_file(pdf_path, as_attachment=True, download_name=f"certificate_{id_number}.pdf")
-        
+        if os.path.exists(pdf_path):
+            return send_file(pdf_path, as_attachment=True, download_name=f'certificate_{identity_number}.pdf')
+        else:
+            return jsonify({'error': 'Failed to generate PDF'}), 500
+            
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
-@certificate_bp.route('/verify-qr', methods=['POST'])
+@certificate_bp.route('/certificates/verify-qr', methods=['POST'])
 def verify_qr_code():
     try:
         if 'pdf_file' not in request.files:
             return jsonify({'error': 'No PDF file provided'}), 400
         
-        pdf_file = request.files['pdf_file']
-        if pdf_file.filename == '':
+        file = request.files['pdf_file']
+        if file.filename == '':
             return jsonify({'error': 'No file selected'}), 400
         
-        # Save the uploaded file temporarily
+        # حفظ الملف مؤقتاً
         with tempfile.NamedTemporaryFile(delete=False, suffix='.pdf') as tmp_file:
-            pdf_file.save(tmp_file.name)
+            file.save(tmp_file.name)
             temp_path = tmp_file.name
         
-        # Import the verify_qr function
-        from verify_qr import verify_qr_code
+        # استيراد دالة فحص رمز QR
+        from verify_qr import verify_qr_code as verify_qr_func
         
-        qr_data = verify_qr_code(temp_path)
+        # فحص رمز QR
+        qr_data = verify_qr_func(temp_path)
         
-        # Clean up the temporary file
+        # حذف الملف المؤقت
         os.remove(temp_path)
         
         if qr_data:
-            # Try to find a matching certificate in the database
-            # Extract ID from QR data (assuming format "Name: ...\nID: ...\n...")
-            lines = qr_data.split('\n')
-            id_number = None
-            for line in lines:
-                if line.startswith('ID: '):
-                    id_number = line.replace('ID: ', '').strip()
-                    break
-            
-            if id_number:
-                certificate = Certificate.query.filter_by(id_number=id_number).first()
+            # استخراج رقم الهوية من بيانات QR
+            if 'ID:' in qr_data:
+                identity_number = qr_data.split('ID:')[1].split(',')[0]
+                certificate = Certificate.query.filter_by(identity_number=identity_number).first()
+                
                 if certificate:
-                    return jsonify({
-                        'valid': True,
-                        'qr_data': qr_data,
-                        'certificate': certificate.to_dict()
-                    }), 200
+                    return jsonify(certificate.to_dict())
                 else:
-                    return jsonify({
-                        'valid': False,
-                        'qr_data': qr_data,
-                        'message': 'Certificate not found in database'
-                    }), 404
+                    return jsonify({'error': 'Certificate not found in database'}), 404
             else:
-                return jsonify({
-                    'valid': False,
-                    'qr_data': qr_data,
-                    'message': 'Invalid QR code format'
-                }), 400
+                return jsonify({'error': 'Invalid QR code format'}), 400
         else:
-            return jsonify({
-                'valid': False,
-                'message': 'No QR code found in the PDF'
-            }), 400
+            return jsonify({'error': 'No QR code found in PDF'}), 400
             
-    except Exception as e:
-        return jsonify({'error': str(e)}), 500
-
-@certificate_bp.route('/certificates', methods=['GET'])
-def list_certificates():
-    try:
-        certificates = Certificate.query.all()
-        return jsonify({
-            'certificates': [cert.to_dict() for cert in certificates]
-        }), 200
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
