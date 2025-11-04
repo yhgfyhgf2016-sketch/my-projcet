@@ -43,9 +43,6 @@ def create_certificate():
         if existing_cert_num:
             return jsonify({'error': 'يوجد شهادة بهذا الرقم مسبقاً'}), 400
         
-        # إنشاء بيانات رمز QR
-        qr_data = f"ID:{data['identity_number']},CERT:{data['certificate_number']},NAME:{data['full_name']}"
-        
         # إنشاء شهادة جديدة
         certificate = Certificate(
             personal_image_path=data.get('personal_image_path'),
@@ -66,10 +63,14 @@ def create_certificate():
             facility_name=data['facility_name'],
             license_number=data['license_number'],
             facility_number=data['facility_number'],
-            qr_code_data=qr_data
+            qr_code_data=f"https://j6h5i7copvv7.manus.space/verify?id={certificate.id if hasattr(certificate, 'id') else data['identity_number']}"
         )
         
         db.session.add(certificate)
+        db.session.commit()
+        
+        # تحديث qr_code_data بالمعرف الفريد الحقيقي
+        certificate.qr_code_data = f"https://j6h5i7copvv7.manus.space/verify?id={certificate.id}"
         db.session.commit()
         
         return jsonify(certificate.to_dict()), 201
@@ -92,6 +93,26 @@ def verify_certificate(identity_number):
         certificate = Certificate.query.filter_by(identity_number=identity_number).first()
         if certificate:
             return jsonify(certificate.to_dict())
+        else:
+            return jsonify({'error': 'Certificate not found'}), 404
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@certificate_bp.route('/verify', methods=['GET'])
+def verify_by_id():
+    """التحقق من الشهادة باستخدام المعرف الفريد (للـ QR code)"""
+    try:
+        cert_id = request.args.get('id')
+        if not cert_id:
+            return jsonify({'error': 'Certificate ID is required'}), 400
+        
+        certificate = Certificate.query.get(cert_id)
+        if certificate:
+            # إرجاع جميع البيانات (18 حقلاً) للتحقق
+            return jsonify({
+                'status': 'valid',
+                'certificate': certificate.to_dict()
+            })
         else:
             return jsonify({'error': 'Certificate not found'}), 404
     except Exception as e:
@@ -143,15 +164,17 @@ def verify_qr_code():
         os.remove(temp_path)
         
         if qr_data:
-            # استخراج رقم الهوية من بيانات QR
-            if 'ID:' in qr_data:
-                identity_number = qr_data.split('ID:')[1].split(',')[0]
-                certificate = Certificate.query.filter_by(identity_number=identity_number).first()
-                
+            # استخراج المعرف من رابط التحقق
+            if 'verify?id=' in qr_data:
+                cert_id = qr_data.split('verify?id=')[1]
+                certificate = Certificate.query.get(cert_id)
                 if certificate:
-                    return jsonify(certificate.to_dict())
+                    return jsonify({
+                        'status': 'valid',
+                        'certificate': certificate.to_dict()
+                    })
                 else:
-                    return jsonify({'error': 'Certificate not found in database'}), 404
+                    return jsonify({'error': 'Certificate not found'}), 404
             else:
                 return jsonify({'error': 'Invalid QR code format'}), 400
         else:

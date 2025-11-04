@@ -11,7 +11,19 @@ class PDF(FPDF):
 
 def create_certificate_pdf(certificate_data):
     """
-    إنشاء ملف PDF للشهادة الصحية باستخدام البيانات المحدثة (18 حقل)
+    إنشاء ملف PDF للشهادة الصحية - طباعة 12 حقلاً محدداً فقط:
+    1. الصورة الشخصية
+    2. رمز الاستجابة السريعة (QR) - يحتوي على معرف فريد للتحقق
+    3. الاسم الكامل
+    4. رقم الهوية
+    5. الجنسية
+    6. الجنس
+    7. رقم الشهادة الصحية
+    8. المهنة
+    9. تاريخ إصدار الشهادة (هجري)
+    10. تاريخ نهاية الشهادة (هجري)
+    11. نوع البرنامج التثقيفي
+    12. تاريخ انتهاء البرنامج (هجري)
     """
     
     # إنشاء مجلد للشهادات إذا لم يكن موجوداً
@@ -22,7 +34,7 @@ def create_certificate_pdf(certificate_data):
     # مسار ملف PDF النهائي
     pdf_path = os.path.join(certificates_dir, f"certificate_{certificate_data['identity_number']}.pdf")
     
-    # إنشاء رمز QR
+    # إنشاء رمز QR مع معرف فريد للتحقق
     qr = qrcode.QRCode(
         version=1,
         error_correction=qrcode.constants.ERROR_CORRECT_L,
@@ -30,8 +42,10 @@ def create_certificate_pdf(certificate_data):
         border=4,
     )
     
-    qr_data = certificate_data.get('qr_code_data', f"ID:{certificate_data['identity_number']},CERT:{certificate_data['certificate_number']},NAME:{certificate_data['full_name']}")
-    qr.add_data(qr_data)
+    # رابط التحقق مع المعرف الفريد
+    unique_id = certificate_data.get('id', certificate_data['identity_number'])
+    verification_url = f"https://j6h5i7copvv7.manus.space/verify?id={unique_id}"
+    qr.add_data(verification_url)
     qr.make(fit=True)
     
     qr_img = qr.make_image(fill_color="black", back_color="white")
@@ -57,61 +71,58 @@ def create_certificate_pdf(certificate_data):
     else:
         pdf.set_font('Arial', '', 12)
     
-    # إضافة البيانات في المواضع المحددة (تحديث للحقول الـ 18)
+    # إضافة البيانات في المواضع المحددة (12 حقلاً للطباعة فقط)
     
-    # رقم الهوية
+    # 3. الاسم الكامل (في الأعلى بخط بارز)
+    pdf.set_font('Tajawal', '', 16)
+    pdf.set_xy(105, 50)
+    pdf.cell(0, 10, certificate_data.get('full_name', ''), 0, 1, 'C')
+    
+    # العودة للخط العادي
+    pdf.set_font('Tajawal', '', 12)
+    
+    # 4. رقم الهوية
     pdf.set_xy(150, 80)
     pdf.cell(0, 10, certificate_data.get('identity_number', ''), 0, 1)
     
-    # الجنسية
+    # 5. الجنسية
     pdf.set_xy(80, 80)
     pdf.cell(0, 10, certificate_data.get('nationality', ''), 0, 1)
     
-    # رقم الشهادة الصحية
-    pdf.set_xy(150, 110)
-    pdf.cell(0, 10, certificate_data.get('certificate_number', ''), 0, 1)
-    
-    # المهنة
-    pdf.set_xy(80, 110)
-    pdf.cell(0, 10, certificate_data.get('profession', ''), 0, 1)
-    
-    # تاريخ إصدار الشهادة الصحية (ميلادي)
-    pdf.set_xy(150, 140)
-    pdf.cell(0, 10, certificate_data.get('issue_date_gregorian', ''), 0, 1)
-    
-    # تاريخ نهاية الشهادة الصحية (ميلادي)
-    pdf.set_xy(80, 140)
-    pdf.cell(0, 10, certificate_data.get('expiry_date_gregorian', ''), 0, 1)
-    
-    # نوع البرنامج التثقيفي
-    pdf.set_xy(150, 170)
-    pdf.cell(0, 10, certificate_data.get('training_program_type', ''), 0, 1)
-    
-    # تاريخ انتهاء البرنامج التثقيفي (هجري)
-    pdf.set_xy(80, 170)
-    pdf.cell(0, 10, certificate_data.get('training_expiry_date_hijri', ''), 0, 1)
-    
-    # الاسم الكامل
-    pdf.set_xy(105, 200)
-    pdf.cell(0, 10, certificate_data.get('full_name', ''), 0, 1, 'C')
-    
-    # الجنس
-    pdf.set_xy(150, 230)
+    # 6. الجنس
+    pdf.set_xy(150, 100)
     pdf.cell(0, 10, certificate_data.get('gender', ''), 0, 1)
     
-    # الأمانة
-    pdf.set_xy(80, 230)
-    pdf.cell(0, 10, certificate_data.get('amanah_name', ''), 0, 1)
+    # 7. رقم الشهادة الصحية
+    pdf.set_xy(80, 100)
+    pdf.cell(0, 10, certificate_data.get('certificate_number', ''), 0, 1)
     
-    # البلدية
-    pdf.set_xy(150, 260)
-    pdf.cell(0, 10, certificate_data.get('municipality_name', ''), 0, 1)
+    # 8. المهنة
+    pdf.set_xy(150, 120)
+    pdf.cell(0, 10, certificate_data.get('profession', ''), 0, 1)
     
-    # اسم المنشأة
-    pdf.set_xy(80, 260)
-    pdf.cell(0, 10, certificate_data.get('facility_name', ''), 0, 1)
+    # 9. تاريخ إصدار الشهادة (هجري)
+    pdf.set_xy(80, 120)
+    pdf.cell(0, 10, certificate_data.get('issue_date_hijri', ''), 0, 1)
     
-    # وضع رمز QR في الزاوية اليسرى السفلى
+    # 10. تاريخ نهاية الشهادة (هجري)
+    pdf.set_xy(150, 140)
+    pdf.cell(0, 10, certificate_data.get('expiry_date_hijri', ''), 0, 1)
+    
+    # 11. نوع البرنامج التثقيفي
+    pdf.set_xy(80, 140)
+    pdf.cell(0, 10, certificate_data.get('training_program_type', ''), 0, 1)
+    
+    # 12. تاريخ انتهاء البرنامج التثقيفي (هجري)
+    pdf.set_xy(150, 160)
+    pdf.cell(0, 10, certificate_data.get('training_expiry_date_hijri', ''), 0, 1)
+    
+    # 1. الصورة الشخصية (إذا كانت متوفرة)
+    personal_image_path = certificate_data.get('personal_image_path')
+    if personal_image_path and os.path.exists(personal_image_path):
+        pdf.image(personal_image_path, 20, 50, 30, 40)  # في الزاوية اليسرى العلوية
+    
+    # 2. وضع رمز QR في الزاوية اليسرى السفلى
     if os.path.exists(qr_path):
         pdf.image(qr_path, 20, 250, 30, 30)
 
