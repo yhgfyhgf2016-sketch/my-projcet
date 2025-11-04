@@ -126,6 +126,9 @@ def generate_certificate_pdf(identity_number):
             return jsonify({'error': 'Certificate not found'}), 404
         
         # استيراد دالة إنشاء PDF
+        import sys
+        import os
+        sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(__file__))))
         from generate_pdf import create_certificate_pdf
         
         # إنشاء ملف PDF
@@ -155,6 +158,9 @@ def verify_qr_code():
             temp_path = tmp_file.name
         
         # استيراد دالة فحص رمز QR
+        import sys
+        import os
+        sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(__file__))))
         from verify_qr import verify_qr_code as verify_qr_func
         
         # فحص رمز QR
