@@ -63,14 +63,14 @@ def create_certificate():
             facility_name=data['facility_name'],
             license_number=data['license_number'],
             facility_number=data['facility_number'],
-            qr_code_data=f"https://j6h5i7copvv7.manus.space/verify?id={certificate.id if hasattr(certificate, 'id') else data['identity_number']}"
+            qr_code_data=""  # سيتم تحديثه لاحقاً
         )
         
         db.session.add(certificate)
         db.session.commit()
         
-        # تحديث qr_code_data بالمعرف الفريد الحقيقي
-        certificate.qr_code_data = f"https://j6h5i7copvv7.manus.space/verify?id={certificate.id}"
+        # تحديث qr_code_data بالمعرف الفريد الحقيقي بعد الحفظ
+        certificate.qr_code_data = f"https://60h5imcwl0zl.manus.space/verify?id={certificate.id}"
         db.session.commit()
         
         return jsonify(certificate.to_dict()), 201
